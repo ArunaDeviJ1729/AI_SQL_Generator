@@ -1,286 +1,779 @@
-# 🚀 AI SQL Assistant
+# AI SQL Assistant
 
-A production-style full-stack application that transforms natural language questions into safe, optimized PostgreSQL queries using OpenAI LLMs, executes them in real time, and visualizes the results through a modern React interface.
+AI SQL Assistant is a full-stack application that allows users to query a PostgreSQL database using natural language.
 
----
+Instead of writing SQL manually, users can ask questions such as:
 
-## 🏗️ Architecture & Tech Stack
+> Show employee names and their salaries where salary is above 25000
 
-| Layer | Technologies |
-| :--- | :--- |
-| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, Lucide React, Axios |
-| **Backend** | Python 3.10+, FastAPI, Pydantic v2, SQLAlchemy 2.0, Uvicorn |
-| **Database** | PostgreSQL 14+ (`ai_sql_assistant`) |
-| **AI / LLM** | OpenAI API (`gpt-4o-mini` / `gpt-4o`) via Official OpenAI Python SDK *(Step 4)* |
+The application uses a **Groq-powered LLM** to generate SQL, validates the generated query for security, executes the read-only query against PostgreSQL, and displays the results through a React frontend.
 
 ---
 
-## 📁 Monorepo Project Structure
+## 🚀 Features
 
+* Natural-language database querying
+* AI-powered SQL generation using Groq
+* PostgreSQL database integration
+* Employee, salary, project and project-assignment queries
+* Multi-table SQL queries
+* City-based filtering
+* Salary filtering and sorting
+* Dynamic result columns
+* AI-generated explanations
+* Read-only SQL execution
+* SQL security validation
+* Destructive query protection
+* Multiple SQL statement protection
+* Maximum **100 rows** per AI-generated SQL query
+* Pagination for API list endpoints
+* Application health monitoring
+* PostgreSQL health monitoring
+* Structured API error handling
+* Responsive React frontend
+* Automated backend testing
+* Database query validation
+* Production frontend build validation
+
+---
+
+## 🛠️ Technology Stack
+
+| Layer           | Technology                                                  |
+| --------------- | ----------------------------------------------------------- |
+| Backend         | Python 3.10+, FastAPI, Pydantic v2, SQLAlchemy 2.0, Uvicorn |
+| Database        | PostgreSQL 14+                                              |
+| AI / LLM        | Groq API                                                    |
+| Frontend        | React, TypeScript, Vite                                     |
+| Styling         | Tailwind CSS                                                |
+| API             | REST API                                                    |
+| Testing         | Python unittest / FastAPI TestClient                        |
+| Version Control | Git / GitHub                                                |
+
+---
+
+## 🏗️ Architecture
+
+```text
+User
+  │
+  ▼
+React + TypeScript Frontend
+  │
+  │ REST API
+  ▼
+FastAPI Backend
+  │
+  ├── AI SQL Service
+  │       │
+  │       ▼
+  │     Groq LLM
+  │       │
+  │       ▼
+  │   Generated SQL
+  │
+  ├── SQL Security Validation
+  │
+  ▼
+PostgreSQL
+  │
+  ▼
+Query Results
+  │
+  ▼
+Frontend
 ```
-ai-sql-assistant/
-├── backend/                  # FastAPI Python application
+
+---
+
+## 📁 Project Structure
+
+```text
+AI-SQL-Assistant/
+│
+├── backend/
 │   ├── app/
-│   │   ├── api/              # API routers and endpoints
+│   │   ├── api/
 │   │   │   ├── v1/
 │   │   │   │   └── endpoints/
-│   │   │   │       ├── health.py        # Health & DB diagnostic endpoints
-│   │   │   │       ├── employees.py     # Employee listing & detail APIs
-│   │   │   │       ├── projects.py      # Project listing & team member APIs
-│   │   │   │       ├── salaries.py      # Salary query & filtering APIs
-│   │   │   │       └── assignments.py   # Project allocation APIs
-│   │   │   │   └── __init__.py
-│   │   │   ├── __init__.py
+│   │   │   │       ├── ai.py
+│   │   │   │       ├── assignments.py
+│   │   │   │       ├── employees.py
+│   │   │   │       ├── health.py
+│   │   │   │       ├── projects.py
+│   │   │   │       └── salaries.py
 │   │   │   └── deps.py
-│   │   ├── core/             # Application settings & logging
-│   │   │   ├── config.py     # Pydantic Settings with DATABASE_* envs
-│   │   │   └── logging.py    # Structured logging
-│   │   ├── db/               # Database session & Base models
-│   │   │   ├── base.py       # Metadata registry
-│   │   │   └── session.py    # SQLAlchemy engine & sessionmaker
-│   │   ├── models/           # SQLAlchemy ORM models
-│   │   │   ├── employee.py
-│   │   │   ├── address.py
-│   │   │   ├── salary.py
-│   │   │   ├── project.py
-│   │   │   └── project_employee.py
-│   │   ├── schemas/          # Pydantic validation schemas
-│   │   │   ├── common.py     # Pagination & Error response schemas
-│   │   │   ├── employee.py
-│   │   │   ├── address.py
-│   │   │   ├── salary.py
-│   │   │   ├── project.py
-│   │   │   ├── project_assignment.py
-│   │   │   └── health.py
-│   │   ├── services/         # Layered business logic & query services
-│   │   │   ├── employee_service.py
-│   │   │   ├── project_service.py
-│   │   │   ├── salary_service.py
-│   │   │   └── assignment_service.py
-│   │   ├── utils/            # Utilities & exception definitions
-│   │   │   └── exceptions.py # Standard domain exceptions
-│   │   └── main.py           # FastAPI entrypoint
-│   ├── tests/                # Automated API test suite
-│   │   ├── test_api.py       # Integration tests with TestClient & in-memory DB
-│   │   └── run_tests.py      # Test runner script
-│   ├── .env.example
-│   └── requirements.txt
+│   │   │
+│   │   ├── core/
+│   │   ├── db/
+│   │   ├── models/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   ├── utils/
+│   │   └── main.py
+│   │
+│   ├── tests/
+│   │   ├── test_api.py
+│   │   └── run_tests.py
+│   │
+│   ├── requirements.txt
+│   └── .env.example
 │
-├── frontend/                 # Vite + React + TypeScript web application
+├── database/
+│   ├── schema/
+│   ├── seed/
+│   ├── init_db.py
+│   └── test_queries.py
+│
+├── frontend/
 │   ├── public/
 │   ├── src/
-│   │   ├── components/       # Reusable UI components
-│   │   ├── layouts/          # Page layouts
-│   │   ├── pages/            # View pages
-│   │   ├── services/         # Axios API clients
-│   │   ├── types/            # TypeScript interfaces
-│   │   ├── hooks/            # Custom React hooks
-│   │   ├── App.tsx
-│   │   ├── main.tsx
-│   │   └── index.css
+│   │   ├── api/
+│   │   ├── components/
+│   │   ├── layouts/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   └── types/
 │   ├── package.json
 │   └── vite.config.ts
 │
-├── database/                 # Database scripts & DDL
-│   ├── schema/
-│   │   └── 001_create_tables.sql # PostgreSQL table DDL, constraints & indexes
-│   ├── seed/
-│   │   └── 001_seed_data.sql     # Seed data: 25 employees, 6 projects, revisions
-│   ├── init_db.py            # Automated PostgreSQL DB creation & seeder
-│   └── test_queries.py       # Validation suite running 15 benchmark queries
-│
-├── docs/                     # Documentation & diagrams
+├── docs/
 │   ├── architecture.md
 │   └── database_schema.md
 │
-├── .env.example              # Central environment template
-├── .gitignore                # Comprehensive gitignore
-└── README.md                 # Project documentation
+├── .env.example
+├── .gitignore
+└── README.md
 ```
 
 ---
 
-## 🗄️ Database Tables & Schema
+## 🗄️ Database
 
-1. **`employees`**: `emp_id` (PK), `name` (Indexed), `date_of_birth`, `qualification`, `experience`, `mobile_no`
-2. **`address`**: `address_id` (PK), `emp_id` (FK), `city` (Indexed), `state`, `country`
-3. **`salary`**: `salary_id` (PK), `emp_id` (FK), `salary_amount` (Indexed), `from_date` (Indexed), `to_date`
-4. **`projects`**: `project_id` (PK), `project_name` (UNIQUE, Indexed), `from_date` (Indexed), `to_date`
-5. **`project_employee`**: `project_employee_id` (PK), `project_id` (FK), `emp_id` (FK), `from_date`, `to_date`
+The application uses PostgreSQL.
+
+### Database
+
+```text
+ai_sql_assistant
+```
+
+### Main Tables
+
+```text
+employees
+address
+salary
+projects
+project_employee
+```
+
+### Relationships
+
+```text
+employees
+   │
+   ├── address
+   │
+   ├── salary
+   │
+   └── project_employee
+            │
+            └── projects
+```
 
 ---
 
-## 🚀 STEP 3 — Professional FastAPI REST API Layer
+## 🤖 AI / Groq Integration
 
-### 1. Running the Backend
+The application uses the **Groq API** to convert natural-language questions into SQL.
 
-#### Step A: Activate Virtual Environment & Install Dependencies
-```bash
-cd backend
+The AI layer:
 
-# Create virtual environment (if not already created)
-python -m venv venv
+1. Understands the user's question.
+2. Identifies the required tables and columns.
+3. Generates a read-only SQL query.
+4. Applies requested filters and conditions.
+5. Returns the SQL to the backend.
+6. The backend validates the SQL before execution.
 
-# Activate virtual environment
-# Windows:
-venv\Scripts\activate
-# Linux/macOS:
-source venv/bin/activate
+The Groq configuration is stored in environment variables.
 
-# Install requirements
-pip install -r requirements.txt
-```
+Example:
 
-#### Step B: Environment Configuration
-Copy `.env.example` to `.env` in the root directory:
 ```env
-DATABASE_HOST=localhost
-DATABASE_PORT=5432
-DATABASE_NAME=ai_sql_assistant
-DATABASE_USER=postgres
-DATABASE_PASSWORD=your_actual_postgres_password
-
-APP_ENV=development
-LOG_LEVEL=INFO
-CORS_ORIGINS=["http://localhost:5173", "http://127.0.0.1:5173"]
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=your_configured_groq_model
 ```
 
-#### Step C: Start FastAPI Development Server
-```bash
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+The model can be changed through the environment configuration without modifying the application code.
+
+---
+
+## 🔐 SQL Security
+
+The AI SQL endpoint is **read-only**.
+
+Only `SELECT` and safe read-only `WITH` queries are allowed.
+
+The application blocks destructive SQL operations including:
+
+```text
+INSERT
+UPDATE
+DELETE
+DROP
+ALTER
+TRUNCATE
+CREATE
+GRANT
+REVOKE
+```
+
+Multiple SQL statements are also blocked.
+
+For example:
+
+```sql
+SELECT * FROM employees;
+DROP TABLE employees;
+```
+
+will be rejected.
+
+This prevents AI-generated SQL from modifying or deleting database data.
+
+---
+
+## 📊 Query Result Limit
+
+AI-generated SQL queries are limited to a maximum of:
+
+```text
+100 rows
+```
+
+This limit helps protect application performance and prevents unexpectedly large result sets.
+
+Example generated query:
+
+```sql
+SELECT e.name, s.salary_amount
+FROM employees e
+JOIN salary s ON e.emp_id = s.emp_id
+WHERE s.salary_amount > 25000
+LIMIT 100;
+```
+
+API list endpoints use pagination with parameters such as:
+
+```text
+page
+page_size
 ```
 
 ---
 
-### 2. Interactive Documentation & Health Checks
+## 💬 Example Queries
 
-- **Swagger UI Interactive Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
-- **ReDoc Interactive Docs**: [http://localhost:8000/redoc](http://localhost:8000/redoc)
-- **Application Health Check**: [http://localhost:8000/api/health](http://localhost:8000/api/health)
-  ```json
-  {
-    "status": "ok",
-    "service": "AI SQL Assistant API",
-    "version": "1.0.0"
-  }
-  ```
-- **PostgreSQL Database Health Check**: [http://localhost:8000/api/health/db](http://localhost:8000/api/health/db)
-  ```json
-  {
-    "status": "ok",
-    "database": "ai_sql_assistant",
-    "host": "localhost",
-    "port": 5432,
-    "tables_found": 5,
-    "tables": ["address", "employees", "project_employee", "projects", "salary"],
-    "message": "Successfully connected to database 'ai_sql_assistant' at localhost:5432.",
-    "error": null
-  }
-  ```
+### Employees
+
+```text
+Show all employees
+```
+
+```text
+Show employees in Chennai
+```
+
+```text
+Find employee named Priya
+```
+
+### Salaries
+
+```text
+Who has salary above 25000?
+```
+
+```text
+Show employee names and their salaries where salary is above 25000
+```
+
+```text
+Show employees with salary between 50000 and 80000
+```
+
+### Employee Details
+
+```text
+Show employees with their name, experience and date of birth
+```
+
+### City + Salary
+
+```text
+Show all employees in Chennai with their salaries
+```
+
+Example result:
+
+```text
+Name           City       Salary
+---------------------------------
+Aarav Sharma   Chennai    75000
+```
+
+### Projects
+
+```text
+Show all active projects
+```
+
+```text
+Show employees assigned to projects
+```
+
+```text
+Show project assignments for employee 1
+```
 
 ---
 
-### 3. Complete REST API Reference
+## 🔌 API Endpoints
 
-#### 👤 Employees
-| Method | Endpoint | Query Parameters | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/employees` | `page`, `page_size`, `search`, `city`, `sort_by`, `sort_order` | Paginated employee list with city & active salary |
-| `GET` | `/api/employees/{emp_id}` | Path: `emp_id` (int) | Comprehensive employee details with address, salary history & project assignments |
+### Health
 
-#### 📂 Projects
-| Method | Endpoint | Query Parameters | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/projects` | `page`, `page_size`, `search`, `is_active`, `sort_by`, `sort_order` | Paginated project list with member count and active status |
-| `GET` | `/api/projects/{project_id}` | Path: `project_id` (int) | Project detail with assigned team member allocations |
+```http
+GET /api/health
+GET /api/health/db
+```
 
-#### 💰 Salaries
-| Method | Endpoint | Query Parameters | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/salaries` | `page`, `page_size`, `min_salary`, `max_salary`, `emp_id`, `is_current`, `sort_by`, `sort_order` | Paginated salary records with range filtering |
+### Employees
 
-#### 🤝 Project Assignments
-| Method | Endpoint | Query Parameters | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/project-assignments` | `page`, `page_size`, `emp_id`, `project_id`, `is_active`, `sort_by`, `sort_order` | Paginated employee-project allocations with relational names |
+```http
+GET /api/employees
+GET /api/employees/{emp_id}
+```
 
-#### 🤖 AI & Natural Language SQL
-| Method | Endpoint | Payload | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/ai/test` | `{"prompt": string}` | Test AI LLM connectivity & prompt responses |
-| `POST` | `/api/v1/ai/sql` | `{"prompt": string}` | Convert natural language to safe SQL, execute against PostgreSQL, and return results & explanation |
+Supported filters include:
 
----
+```text
+search
+city
+page
+page_size
+sort_by
+sort_order
+```
 
-### 4. Standardized Error Contract
+### Projects
 
-All error responses across the API adhere to the standardized schema:
+```http
+GET /api/projects
+GET /api/projects/{project_id}
+```
+
+### Salaries
+
+```http
+GET /api/salaries
+```
+
+Supported filters include:
+
+```text
+min_salary
+max_salary
+emp_id
+sort_by
+sort_order
+```
+
+### Project Assignments
+
+```http
+GET /api/project-assignments
+```
+
+Supported filters include:
+
+```text
+project_id
+emp_id
+is_active
+```
+
+### AI Test
+
+```http
+POST /api/v1/ai/test
+```
+
+### AI SQL
+
+```http
+POST /api/v1/ai/sql
+```
+
+Example:
+
 ```json
 {
-  "error": {
-    "code": "EMPLOYEE_NOT_FOUND",
-    "message": "Employee with ID '999' was not found.",
-    "details": null
-  }
+  "prompt": "Show employees in Chennai with their salaries"
 }
 ```
 
 ---
 
-### 5. Running the Automated Test Suite
+## ⚙️ Backend Setup
 
-Run the automated backend test suite (38 tests covering health, listing, search, filters, relations, 404s, validation errors, AI SQL execution/safety rules, and multi-attribute relational projections):
+### 1. Clone the repository
 
 ```bash
-python backend/tests/run_tests.py
+git clone https://github.com/thulasiraj716/AI-SQL-Generator.git
+cd AI-SQL-Generator
 ```
 
-Output:
+### 2. Create a virtual environment
+
+```bash
+cd backend
+python -m venv venv
 ```
-======================================================================
-AI SQL Assistant - Running Backend API Test Suite
-======================================================================
-Ran 38 tests in 0.43s
-[SUCCESS] All 38 tests passed successfully!
+
+### 3. Activate the environment
+
+Windows:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+### 4. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 5. Configure environment variables
+
+Copy the example environment file and configure the database and Groq credentials.
+
+```env
+DATABASE_URL=postgresql://username:password@localhost:5432/ai_sql_assistant
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=your_configured_groq_model
+```
+
+### 6. Start the backend
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Backend:
+
+```text
+http://127.0.0.1:8000
 ```
 
 ---
 
-## 💻 Running the Frontend Web Application
+## 📖 API Documentation
 
-#### Step A: Install Dependencies
+Swagger UI:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+ReDoc:
+
+```text
+http://127.0.0.1:8000/redoc
+```
+
+---
+
+## 🗃️ Database Setup
+
+Create the PostgreSQL database:
+
+```text
+ai_sql_assistant
+```
+
+Run the database schema:
+
+```text
+database/schema/001_create_tables.sql
+```
+
+Load the seed data:
+
+```text
+database/seed/001_seed_data.sql
+```
+
+Database initialization can also be performed using:
+
+```bash
+python database/init_db.py
+```
+
+---
+
+## 💻 Frontend Setup
+
+Open a new terminal:
+
 ```bash
 cd frontend
+```
+
+Install dependencies:
+
+```bash
 npm install
 ```
 
-#### Step B: Start Vite Development Server
+Start the development server:
+
 ```bash
 npm run dev
 ```
 
-The application will be accessible at: [http://localhost:5173](http://localhost:5173)
+Frontend:
+
+```text
+http://localhost:5173
+```
 
 ---
 
-## 🛡️ SQL Security & Safety Guardrails
+## 🧪 Testing
 
-The application enforces multi-layered safety guardrails for AI-generated SQL:
-1. **SELECT / CTE Only**: Queries must start with `SELECT` or `WITH ... SELECT`.
-2. **Forbidden Keyword Filter**: Strictly blocks `INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`, `TRUNCATE`, `CREATE`, `GRANT`, `REVOKE`, `MERGE`.
-3. **Single Statement Enforcement**: Disallows semicolons within queries to prevent SQL injection chaining.
-4. **Enforced Limit**: Automatically applies `LIMIT 100` if not explicitly specified.
-5. **Backend Secret Protection**: `OPENAI_API_KEY` / `GROQ_API_KEY` is loaded exclusively into backend server memory and is never exposed to the frontend.
+### Backend API Tests
+
+From the backend directory:
+
+```powershell
+python .\tests\run_tests.py
+```
+
+The automated test suite covers:
+
+* Health endpoints
+* Database health
+* Employee APIs
+* Employee search
+* City filtering
+* Employee sorting
+* Employee details
+* Project APIs
+* Project filtering
+* Project details
+* Salary filtering
+* Salary sorting
+* Project assignments
+* Pagination validation
+* Invalid salary validation
+* Invalid sort fields
+* AI validation
+* AI SQL generation
+* AI SQL execution
+* SQL security
+* Multiple SQL statement protection
+* Read-only CTE queries
+
+### Test Result
+
+```text
+Ran 38 tests
+
+OK
+
+[SUCCESS] All 38 tests passed successfully!
+```
+
+### Database Query Validation
+
+```bash
+python database/test_queries.py
+```
+
+### Frontend Production Build
+
+```bash
+cd frontend
+npm run build
+```
+
+The production build was successfully validated without compilation errors.
 
 ---
 
-## 💬 Example Natural-Language Queries
+## 🩺 Health Monitoring
 
-| Category | Example Question | Generated SQL Target |
-| :--- | :--- | :--- |
-| **City + Salary Filter** | `Show all employees in Chennai with their salaries` | `SELECT e.name, a.city, s.salary_amount FROM employees e JOIN address a ON ... JOIN salary s ON ... WHERE a.city = 'Chennai'` |
-| **Salary Threshold** | `Who has salary above 25000?` | `SELECT e.name, s.salary_amount FROM employees e JOIN salary s ON ... WHERE s.salary_amount > 25000` |
-| **Multi-Join Query** | `Who has salary above 24000 and is located in Chennai and works on Dynamics 365?` | 4-table join across `employees`, `address`, `salary`, `project_employee`, and `projects` |
-| **Aggregations** | `Which cities have employees with the highest and lowest salaries?` | Group by `address.city` with `MIN` / `MAX(salary_amount)` |
-| **Project Kickoff** | `List employees and their project details where the project started in February 2025` | Filter `projects.from_date BETWEEN '2025-02-01' AND '2025-02-28'` |
-| **Workforce Distribution** | `Show the number of employees in each city` | `SELECT city, COUNT(*) FROM address GROUP BY city` |
+Application health:
+
+```http
+GET /api/health
+```
+
+Database health:
+
+```http
+GET /api/health/db
+```
+
+The frontend displays the application and PostgreSQL connection status.
+
+---
+
+## 🚨 Error Handling
+
+The backend provides structured errors for common failure scenarios.
+
+Examples:
+
+```text
+EMPLOYEE_NOT_FOUND
+PROJECT_NOT_FOUND
+INVALID_SALARY_RANGE
+INVALID_SORT_FIELD
+NON_SELECT_QUERY
+MULTIPLE_SQL_STATEMENTS
+VALIDATION_ERROR
+```
+
+Common HTTP responses:
+
+| Status | Meaning               |
+| ------ | --------------------- |
+| 200    | Success               |
+| 400    | Bad Request           |
+| 404    | Resource Not Found    |
+| 422    | Validation Error      |
+| 500    | Internal Server Error |
+
+---
+
+## 🔒 Environment & Security
+
+Never commit sensitive credentials.
+
+Do not upload:
+
+```text
+.env
+API keys
+Database passwords
+Secret tokens
+Private credentials
+```
+
+Use:
+
+```text
+.env.example
+```
+
+to document required environment variables.
+
+The repository's `.gitignore` excludes the actual `.env` file.
+
+---
+
+## 📦 Production Build
+
+Frontend production build:
+
+```bash
+cd frontend
+npm run build
+```
+
+Backend production server example:
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+---
+
+## 🔄 Application Flow
+
+```text
+Natural Language Question
+          │
+          ▼
+      React UI
+          │
+          ▼
+    FastAPI Backend
+          │
+          ▼
+      Groq LLM
+          │
+          ▼
+    Generated SQL
+          │
+          ▼
+    SQL Validator
+       │       │
+     Safe    Unsafe
+       │       │
+       ▼       ▼
+ PostgreSQL   Reject
+       │
+       ▼
+ Query Results
+       │
+       ▼
+    React UI
+```
+
+---
+
+## ✅ Project Status
+
+| Component            | Status      |
+| -------------------- | ----------- |
+| Backend              | ✅ Completed |
+| PostgreSQL           | ✅ Completed |
+| Groq AI Integration  | ✅ Completed |
+| Natural Language SQL | ✅ Completed |
+| SQL Security         | ✅ Completed |
+| Employee APIs        | ✅ Completed |
+| Salary APIs          | ✅ Completed |
+| Project APIs         | ✅ Completed |
+| Assignment APIs      | ✅ Completed |
+| Frontend             | ✅ Completed |
+| Health Monitoring    | ✅ Completed |
+| Automated Testing    | ✅ Completed |
+| Database Validation  | ✅ Completed |
+| Production Build     | ✅ Completed |
+| GitHub Repository    | ✅ Completed |
+
+---
+
+## 📌 Repository
+
+GitHub:
+
+https://github.com/thulasiraj716/AI-SQL-Generator
+
+---
+
+## 👨‍💻 Project Summary
+
+AI SQL Assistant provides a secure and user-friendly way to interact with structured PostgreSQL data using natural language.
+
+The system combines:
+
+**React + TypeScript + FastAPI + PostgreSQL + Groq AI**
+
+with SQL validation and a 100-row result limit to provide controlled, read-only database querying.
+
