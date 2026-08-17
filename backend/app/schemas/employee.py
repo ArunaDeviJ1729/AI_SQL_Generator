@@ -13,10 +13,12 @@ from app.schemas.salary import SalaryResponse
 
 class EmployeeBase(BaseModel):
     name: str
+    age: Optional[int] = Field(None, description="Employee age in years")
     date_of_birth: date
     qualification: Optional[str] = None
     experience: Optional[Decimal] = Decimal("0.0")
     mobile_no: Optional[str] = None
+
 
 
 class EmployeeListItem(EmployeeBase):

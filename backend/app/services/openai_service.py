@@ -1,6 +1,6 @@
 """
 Groq AI Service Layer for AI SQL Assistant.
-Uses the OpenAI-compatible Groq API endpoint.
+Uses the OpenAI-compatible Groq API endpoint with automatic model fallback.
 """
 
 import time
@@ -17,6 +17,12 @@ class OpenAIService:
     """Service class for interacting with Groq using the OpenAI-compatible SDK."""
 
     GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+    FALLBACK_MODELS = [
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+        "qwen/qwen3.6-27b",
+    ]
+
 
     def __init__(self):
         self._client: Optional[openai.OpenAI] = None
@@ -61,18 +67,12 @@ class OpenAIService:
     ) -> str:
         """
         Send a prompt to Groq and return the generated text response.
-
-        :param prompt: User prompt or instruction
-        :param system_prompt: Optional system instructions
-        :param model: Target Groq model
-        :param max_tokens: Maximum tokens in response
-        :param temperature: Sampling temperature
-        :return: Generated string response
+        Automatically retries with fallback models if the primary model returns empty content.
         """
 
         client = self._get_client()
 
-        target_model = model or settings.GROQ_MODEL
+        primary_model = model or settings.GROQ_MODEL
         target_max_tokens = (
             max_tokens
             if max_tokens is not None
@@ -101,103 +101,74 @@ class OpenAIService:
             }
         )
 
-        logger.info(
-            f"Groq request started (model: {target_model})"
-        )
+        models_to_try = [primary_model]
+        for fallback in self.FALLBACK_MODELS:
+            if fallback not in models_to_try:
+                models_to_try.append(fallback)
 
-        start_time = time.perf_counter()
+        last_error: Optional[Exception] = None
 
-        try:
-            response = client.chat.completions.create(
-                model=target_model,
-                messages=messages,
-                max_tokens=target_max_tokens,
-                temperature=target_temp,
-            )
-
-            duration_ms = (
-                time.perf_counter() - start_time
-            ) * 1000
-
+        for current_model in models_to_try:
             logger.info(
-                f"Groq request completed in {duration_ms:.2f}ms"
+                f"Groq request started (model: {current_model})"
             )
+            start_time = time.perf_counter()
 
-            content = response.choices[0].message.content or ""
+            try:
+                response = client.chat.completions.create(
+                    model=current_model,
+                    messages=messages,
+                    max_tokens=target_max_tokens,
+                    temperature=target_temp,
+                )
 
-            return content.strip()
+                duration_ms = (time.perf_counter() - start_time) * 1000
+                logger.info(
+                    f"Groq request completed in {duration_ms:.2f}ms"
+                )
 
-        except openai.AuthenticationError:
-            logger.error(
-                "Groq authentication error: Invalid API key."
-            )
+                content = response.choices[0].message.content or ""
+                content = content.strip()
+
+                if content:
+                    return content
+                else:
+                    logger.warning(
+                        f"Model {current_model} returned empty content, trying fallback model..."
+                    )
+
+            except openai.AuthenticationError as e:
+                logger.error("Groq authentication error: Invalid API key.")
+                raise AIServiceError(
+                    message="Groq authentication failed. Please verify GROQ_API_KEY in .env.",
+                    code="AI_AUTH_ERROR",
+                    status_code=401,
+                )
+            except openai.RateLimitError as e:
+                logger.warning(f"Groq rate limit on model {current_model}: {e}")
+                last_error = e
+                continue
+            except openai.OpenAIError as e:
+                logger.warning(f"Groq error on model {current_model}: {e}")
+                last_error = e
+                continue
+            except Exception as e:
+                logger.warning(f"Unexpected error on model {current_model}: {e}")
+                last_error = e
+                continue
+
+        if last_error:
             raise AIServiceError(
-                message=(
-                    "Groq authentication failed. "
-                    "Please verify GROQ_API_KEY in .env."
-                ),
-                code="AI_AUTH_ERROR",
-                status_code=401,
-            )
-
-        except openai.RateLimitError:
-            logger.warning(
-                "Groq rate limit or quota error."
-            )
-            raise AIServiceError(
-                message=(
-                    "Groq rate limit or quota exceeded. "
-                    "Please retry later or check your Groq account limits."
-                ),
-                code="AI_RATE_LIMIT",
-                status_code=429,
-            )
-
-        except openai.APITimeoutError:
-            logger.error(
-                "Groq request timed out."
-            )
-            raise AIServiceError(
-                message="Groq request timed out. Please retry.",
-                code="AI_TIMEOUT",
-                status_code=504,
-            )
-
-        except openai.APIConnectionError:
-            logger.error(
-                "Groq connection error."
-            )
-            raise AIServiceError(
-                message=(
-                    "Unable to connect to Groq servers. "
-                    "Check network connectivity."
-                ),
-                code="AI_CONNECTION_ERROR",
-                status_code=502,
-            )
-
-        except openai.OpenAIError as e:
-            logger.error(
-                f"Groq API error: {type(e).__name__}"
-            )
-            raise AIServiceError(
-                message=f"Groq API returned an error: {str(e)}",
+                message=f"Groq API error across all models: {str(last_error)}",
                 code="AI_API_ERROR",
                 status_code=502,
             )
 
-        except Exception as e:
-            logger.error(
-                f"Unexpected error during Groq call: {type(e).__name__}"
-            )
-            raise AIServiceError(
-                message=(
-                    "An unexpected error occurred while "
-                    "communicating with Groq."
-                ),
-                code="AI_UNEXPECTED_ERROR",
-                status_code=500,
-            )
+        raise AIServiceError(
+            message="Unable to generate response from AI models. Please retry.",
+            code="AI_EMPTY_RESPONSE",
+            status_code=502,
+        )
 
 
 # Default singleton instance

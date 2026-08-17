@@ -18,11 +18,13 @@ DROP TABLE IF EXISTS employees CASCADE;
 CREATE TABLE employees (
     emp_id SERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
+    age INTEGER,
     date_of_birth DATE NOT NULL,
     qualification VARCHAR(150),
     experience DECIMAL(4, 1) DEFAULT 0.0,
     mobile_no VARCHAR(20)
 );
+
 
 -- -----------------------------------------------------------------------------
 -- TABLE: address
@@ -101,6 +103,8 @@ CREATE TABLE project_employee (
 
 -- employees indexes
 CREATE INDEX IF NOT EXISTS idx_employees_name ON employees(name);
+CREATE INDEX IF NOT EXISTS idx_employees_age ON employees(age);
+
 
 -- address indexes
 CREATE INDEX IF NOT EXISTS idx_address_city ON address(city);

@@ -27,7 +27,8 @@ The **AI SQL Assistant** is a three-tier full-stack application architected with
                                               │  PostgreSQL Driver
                                               ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                PostgreSQL 14+ Database                      │
+│                PostgreSQL 16 Database                       │
+
 │     (Employees, Address, Salary, Projects, Allocations)     │
 └─────────────────────────────────────────────────────────────┘
 ```

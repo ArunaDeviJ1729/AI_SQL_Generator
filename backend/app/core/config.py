@@ -171,9 +171,11 @@ class Settings(BaseSettings):
     # Groq AI Settings
     # ==========================================================
     GROQ_API_KEY: str = ""
-    GROQ_MODEL: str = "openai/gpt-oss-20b"
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
     GROQ_MAX_TOKENS: int = 1000
     GROQ_TEMPERATURE: float = 0.1
+
+
 
     # ==========================================================
     # Query Execution & Safety Constraints

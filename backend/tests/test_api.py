@@ -49,6 +49,7 @@ class BackendApiTestCase(unittest.TestCase):
         emp1 = Employee(
             emp_id=1,
             name="Aarav Sharma",
+            age=34,
             date_of_birth=date(1992, 5, 14),
             qualification="B.E Computer Science",
             experience=Decimal("8.5"),
@@ -57,6 +58,7 @@ class BackendApiTestCase(unittest.TestCase):
         emp2 = Employee(
             emp_id=2,
             name="Priya Sundaram",
+            age=31,
             date_of_birth=date(1995, 8, 22),
             qualification="B.Tech Information Technology",
             experience=Decimal("5.0"),
@@ -65,6 +67,7 @@ class BackendApiTestCase(unittest.TestCase):
         emp3 = Employee(
             emp_id=3,
             name="Karthik Rajan",
+            age=38,
             date_of_birth=date(1988, 11, 3),
             qualification="M.Tech Computer Science",
             experience=Decimal("12.0"),
@@ -72,6 +75,7 @@ class BackendApiTestCase(unittest.TestCase):
         )
         session.add_all([emp1, emp2, emp3])
         session.commit()
+
 
         # Seed Addresses
         addr1 = Address(address_id=1, emp_id=1, city="Chennai", state="Tamil Nadu", country="India")
@@ -595,6 +599,156 @@ class BackendApiTestCase(unittest.TestCase):
             self.assertIn("error", data)
             self.assertEqual(data["error"]["code"], "SQL_EXECUTION_ERROR")
 
+    def test_39_ai_sql_answer_and_execution_time(self):
+        """Test POST /api/v1/ai/sql returns direct natural-language answer and execution_time_ms."""
+        from unittest.mock import patch
+        from app.services.openai_service import openai_service
+
+        mock_sql = "SELECT name, experience FROM employees ORDER BY experience DESC"
+        mock_answer = "Karthik Rajan has the highest experience with 12.0 years."
+
+        def mock_generate(prompt, **kwargs):
+            if "PostgreSQL SQL generator" in prompt:
+                return mock_sql
+            elif "AI Data Analyst presenting results" in prompt:
+                return mock_answer
+            return "This query returns employee experience."
+
+        with patch.object(openai_service, "generate_response", side_effect=mock_generate):
+            res = self.client.post(
+                "/api/v1/ai/sql",
+                json={"prompt": "Who has the most experience?"},
+            )
+            self.assertEqual(res.status_code, 200)
+            data = res.json()
+            self.assertIn("answer", data)
+            self.assertEqual(data["answer"], mock_answer)
+            self.assertIn("execution_time_ms", data)
+            self.assertGreaterEqual(data["execution_time_ms"], 0.0)
+
+    def test_40_ai_sql_data_used_schema(self):
+        """Test POST /api/v1/ai/sql extracts tables and columns used from query schema."""
+        from unittest.mock import patch
+        from app.services.openai_service import openai_service
+
+        mock_sql = "SELECT e.name, a.city, s.salary_amount FROM employees e JOIN address a ON e.emp_id = a.emp_id JOIN salary s ON e.emp_id = s.emp_id"
+
+        def mock_generate(prompt, **kwargs):
+            if "PostgreSQL SQL generator" in prompt:
+                return mock_sql
+            return "Query returning employee info."
+
+        with patch.object(openai_service, "generate_response", side_effect=mock_generate):
+            res = self.client.post(
+                "/api/v1/ai/sql",
+                json={"prompt": "Show employees with city and salary"},
+            )
+            self.assertEqual(res.status_code, 200)
+            data = res.json()
+            self.assertIn("data_used", data)
+            data_used = data["data_used"]
+            self.assertIn("tables", data_used)
+            self.assertIn("employees", data_used["tables"])
+            self.assertIn("address", data_used["tables"])
+            self.assertIn("salary", data_used["tables"])
+
+    def test_41_ai_sql_age_queries(self):
+        """Test POST /api/v1/ai/sql query referencing the new employee age column."""
+        from unittest.mock import patch
+        from app.services.openai_service import openai_service
+
+        mock_sql = "SELECT name, age, experience FROM employees WHERE age > 32 ORDER BY age DESC"
+        mock_answer = "Found 2 employees above age 32: Karthik Rajan (38) and Aarav Sharma (34)."
+
+        def mock_generate(prompt, **kwargs):
+            if "PostgreSQL SQL generator" in prompt:
+                return mock_sql
+            elif "AI Data Analyst presenting results" in prompt:
+                return mock_answer
+            return "Query returning employee age information."
+
+        with patch.object(openai_service, "generate_response", side_effect=mock_generate):
+            res = self.client.post(
+                "/api/v1/ai/sql",
+                json={"prompt": "Who is older than 32 years?"},
+            )
+            self.assertEqual(res.status_code, 200)
+            data = res.json()
+            self.assertEqual(data["result"]["row_count"], 2)
+            for row in data["result"]["rows"]:
+                self.assertGreater(row["age"], 32)
+
+    def test_42_security_all_forbidden_keywords_blocked(self):
+        """Test backend validator independently blocks INSERT, UPDATE, DELETE, DROP, ALTER, TRUNCATE, CREATE, GRANT, REVOKE."""
+        from unittest.mock import patch
+        from app.services.openai_service import openai_service
+
+        forbidden_payloads = [
+            "INSERT INTO employees (name) VALUES ('Hacker')",
+            "UPDATE employees SET name = 'Hacked' WHERE emp_id = 1",
+            "DELETE FROM employees WHERE emp_id = 1",
+            "DROP TABLE employees CASCADE",
+            "ALTER TABLE employees ADD COLUMN hacked VARCHAR(100)",
+            "TRUNCATE TABLE employees",
+            "CREATE TABLE evil_table (id INT)",
+            "GRANT ALL PRIVILEGES ON ALL TABLES TO public",
+            "REVOKE ALL PRIVILEGES ON employees FROM postgres",
+        ]
+
+        for payload in forbidden_payloads:
+            with patch.object(openai_service, "generate_response", return_value=payload):
+                res = self.client.post(
+                    "/api/v1/ai/sql",
+                    json={"prompt": f"Execute test: {payload}"},
+                )
+                self.assertEqual(
+                    res.status_code,
+                    400,
+                    f"Expected HTTP 400 for forbidden payload: {payload}, but got {res.status_code}",
+                )
+
+    def test_43_security_cte_mutations_blocked(self):
+        """Test that data-modifying CTE queries (e.g. WITH del AS (DELETE ...)) are blocked."""
+        from unittest.mock import patch
+        from app.services.openai_service import openai_service
+
+        payload = "WITH deleted_rows AS (DELETE FROM employees RETURNING *) SELECT * FROM deleted_rows"
+        with patch.object(openai_service, "generate_response", return_value=payload):
+            res = self.client.post(
+                "/api/v1/ai/sql",
+                json={"prompt": "Delete all employees via CTE"},
+            )
+            self.assertEqual(res.status_code, 400)
+
+    def test_44_security_comment_obfuscation_blocked(self):
+        """Test that comment-obfuscated SQL commands are detected and blocked."""
+        from unittest.mock import patch
+        from app.services.openai_service import openai_service
+
+        payload = "/* Safe Read Query */ DROP TABLE employees"
+        with patch.object(openai_service, "generate_response", return_value=payload):
+            res = self.client.post(
+                "/api/v1/ai/sql",
+                json={"prompt": "Run hidden drop table"},
+            )
+            self.assertEqual(res.status_code, 400)
+
+    def test_45_security_dangerous_functions_blocked(self):
+        """Test that dangerous functions like pg_sleep or pg_read_file are blocked."""
+        from unittest.mock import patch
+        from app.services.openai_service import openai_service
+
+        payload = "SELECT pg_sleep(10)"
+        with patch.object(openai_service, "generate_response", return_value=payload):
+            res = self.client.post(
+                "/api/v1/ai/sql",
+                json={"prompt": "Run time delay sleep"},
+            )
+            self.assertEqual(res.status_code, 400)
+
 
 if __name__ == "__main__":
     unittest.main()
+
+
+

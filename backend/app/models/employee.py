@@ -13,10 +13,12 @@ class Employee(Base):
 
     emp_id = Column("emp_id", Integer, primary_key=True, index=True, autoincrement=True)
     name = Column("name", String(100), nullable=False, index=True)
+    age = Column("age", Integer, nullable=True, index=True)
     date_of_birth = Column("date_of_birth", Date, nullable=False)
     qualification = Column("qualification", String(150), nullable=True)
     experience = Column("experience", Numeric(4, 1), default=0.0, nullable=True)
     mobile_no = Column("mobile_no", String(20), nullable=True)
+
 
     # Relationships
     addresses = relationship("Address", back_populates="employee", cascade="all, delete-orphan")

@@ -27,9 +27,11 @@ from app.utils.exceptions import NotFoundError, ValidationError
 SORTABLE_EMPLOYEE_FIELDS = {
     "emp_id": Employee.emp_id,
     "name": Employee.name,
+    "age": Employee.age,
     "experience": Employee.experience,
     "date_of_birth": Employee.date_of_birth,
 }
+
 
 
 def get_employees(
@@ -110,6 +112,7 @@ def get_employees(
             EmployeeListItem(
                 emp_id=emp.emp_id,
                 name=emp.name,
+                age=emp.age,
                 date_of_birth=emp.date_of_birth,
                 qualification=emp.qualification,
                 experience=emp.experience,
@@ -194,6 +197,7 @@ def get_employee_by_id(db: Session, emp_id: int) -> EmployeeDetail:
     return EmployeeDetail(
         emp_id=emp.emp_id,
         name=emp.name,
+        age=emp.age,
         date_of_birth=emp.date_of_birth,
         qualification=emp.qualification,
         experience=emp.experience,
@@ -202,3 +206,4 @@ def get_employee_by_id(db: Session, emp_id: int) -> EmployeeDetail:
         salaries=salary_responses,
         projects=project_items,
     )
+

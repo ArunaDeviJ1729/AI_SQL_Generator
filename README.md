@@ -10,7 +10,8 @@ A production-style full-stack application that transforms natural language quest
 | :--- | :--- |
 | **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, Lucide React, Axios |
 | **Backend** | Python 3.10+, FastAPI, Pydantic v2, SQLAlchemy 2.0, Uvicorn |
-| **Database** | PostgreSQL 14+ (`ai_sql_assistant`) |
+| **Database** | PostgreSQL 16 (`ai_sql_assistant`) |
+
 | **AI / LLM** | OpenAI API (`gpt-4o-mini` / `gpt-4o`) via Official OpenAI Python SDK *(Step 4)* |
 
 ---
