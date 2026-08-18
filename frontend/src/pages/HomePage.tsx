@@ -258,6 +258,26 @@ export const HomePage: React.FC<HomePageProps> = ({ initialPrompt }) => {
     resultData?.execution_time_ms ??
     0.0;
 
+  // Helper to extract canonical table names for display at the top of the output data
+  const getUsedTables = (): string[] => {
+    if (queryResult?.data_used?.tables && queryResult.data_used.tables.length > 0) {
+      return queryResult.data_used.tables;
+    }
+    const sql = queryResult?.sql || queryResult?.generated_sql || '';
+    if (!sql) return [];
+    const knownTables = ['employees', 'address', 'salary', 'projects', 'project_employee'];
+    const found = new Set<string>();
+    const sqlLower = sql.toLowerCase();
+    for (const t of knownTables) {
+      if (new RegExp(`\\b${t}\\b`, 'i').test(sqlLower)) {
+        found.add(t);
+      }
+    }
+    return Array.from(found);
+  };
+
+  const usedTables = getUsedTables();
+
   const categories = ['All', 'Filtering', 'Joins', 'Aggregations', 'Extremes'];
   const filteredPrompts = activeCategory === 'All'
     ? SAMPLE_PROMPTS
@@ -460,12 +480,18 @@ export const HomePage: React.FC<HomePageProps> = ({ initialPrompt }) => {
           {/* 3. INTERACTIVE SPREADSHEET DATA GRID */}
           <div className="p-6 rounded-2xl glass-panel border border-slate-800/90 shadow-xl space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-800/80">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <TableIcon className="w-4 h-4 text-indigo-400" />
                 <h3 className="font-bold text-sm text-white">Tabular Results</h3>
                 <span className="bg-indigo-500/15 text-indigo-300 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-indigo-500/30">
                   {rows.length} {rows.length === 1 ? 'Record' : 'Records'}
                 </span>
+                {usedTables.length > 0 && (
+                  <span className="text-xs font-mono font-bold text-indigo-200 bg-indigo-950/80 border border-indigo-500/50 px-2.5 py-1 rounded-lg shadow-sm flex items-center gap-1.5">
+                    <Database className="w-3.5 h-3.5 text-indigo-400" />
+                    (from : {usedTables.join(', ')})
+                  </span>
+                )}
               </div>
 
               <div className="flex items-center gap-2.5 self-start sm:self-auto">

@@ -411,21 +411,31 @@ Return ONLY the direct answer.
         tables_found: Set[str] = set()
         columns_found: Set[str] = set()
 
-        known_tables = ["employees", "address", "salary", "projects", "project_employee"]
+        canonical_map = {
+            "employee": "employees",
+            "employees": "employees",
+            "address": "address",
+            "addresses": "address",
+            "salary": "salary",
+            "salaries": "salary",
+            "project": "projects",
+            "projects": "projects",
+            "project_employee": "project_employee",
+            "project_employees": "project_employee",
+        }
 
         sql_lower = sql.lower()
 
-        for tbl in known_tables:
-            # Check for word boundary or aliases
-            if re.search(rf"\b{tbl}\b", sql_lower):
-                tables_found.add(tbl)
+        for alias, canonical in canonical_map.items():
+            if re.search(rf"\b{alias}\b", sql_lower):
+                tables_found.add(canonical)
 
         # Fallback table search
         table_matches = re.findall(r"(?:from|join)\s+([a-zA-Z0-9_]+)", sql, re.IGNORECASE)
         for t in table_matches:
             t_clean = t.lower()
-            if t_clean in known_tables or t_clean in self.ALLOWED_TABLES:
-                tables_found.add(t_clean)
+            if t_clean in canonical_map:
+                tables_found.add(canonical_map[t_clean])
 
         # Extract projected columns from SELECT ... FROM
         select_match = re.search(r"SELECT\s+(.*?)\s+FROM", sql, re.IGNORECASE | re.DOTALL)
